@@ -1,0 +1,126 @@
+{% extends "ui/base.html" %}
+
+{% block content %}
+<div class="container" style="margin-top:24px;">
+    <h2>Take Attendance — {{ course.code }}: {{ course.name }}</h2>
+
+    {% if messages %}
+    <ul class="messages">
+        {% for message in messages %}
+        <li class="alert {% if message.tags %}alert-{{ message.tags }}{% endif %}">{{ message }}</li>
+        {% endfor %}
+    </ul>
+    {% endif %}
+
+    <!-- Load form (GET) -->
+    <form method="get" style="margin-bottom:12px;">
+        <label for="date">Date:</label>
+        <!-- ensure value is ISO YYYY-MM-DD -->
+        <input type="date" id="date" name="date" value="{{ date|date:'Y-m-d' }}">
+        &nbsp;&nbsp;
+        <label for="session">Session:</label>
+        <input type="number" id="session" name="session" min="1" value="{{ session }}" style="width:80px;">
+        <button class="btn btn-secondary" type="submit">Load</button>
+        <a class="btn btn-outline-secondary" href="{% url 'course_detail' course.id %}">Back</a>
+    </form>
+
+    <!-- Save form (POST) -->
+    <form method="post" id="attendance_save_form">
+        {% csrf_token %}
+        <!-- send ISO date and the target session -->
+        <input type="hidden" name="date" value="{{ date|date:'Y-m-d' }}">
+        <input type="number" id="post_session" name="session" value="{{ session }}">
+        <!-- IMPORTANT: send original_session so the server knows we were editing session N -->
+        <input type="hidden" id="original_session" name="original_session" value="{{ session }}">
+
+        <table class="table table-bordered table-striped">
+            <thead>
+                <tr>
+                    <th>Roll No</th>
+                    <th>Name</th>
+                    <th class="text-center">Attendance(P/A)</th>
+                    <!-- <th class="text-center">Absent</th> -->
+                </tr>
+            </thead>
+            <tbody>
+                {% for student in students %}
+                <tr>
+                    <td>{{ student.roll_no }}</td>
+                    <td>{{ student.name }}</td>
+                    <td class="text-center">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="flexSwitchCheckDefault" name="status_{{ student.id }}" value="P">
+                            <label class="form-check-label" for="flexSwitchCheckDefault">P</label>
+                        </div>
+                        <!-- <div class="form-check">
+                            <label class="form-check-label" for="status_{{ student.id }}">
+                                <input class="form-check-input" type="radio" name="status_{{ student.id }}" value="P">
+                                P
+                            </label>
+                        </div>
+
+                        <div class="form-check">
+                            <label class="form-check-label" for="status_{{ student.id }}">
+                                <input class="form-check-input" type="radio" name="status_{{ student.id }}" value="A"
+                                    checked>
+                                A
+                            </label>
+                        </div> -->
+
+                        <!-- </td>
+                    <td class="text-center">
+                        <input type="radio" name="status_{{ student.id }}" value="A" checked>
+                    </td> -->
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div style="margin-bottom:8px;">
+            <!-- optional: let user indicate overwrite when moving into an existing session -->
+            <label style="margin-right:12px;">
+                <input type="checkbox" id="overwrite" name="overwrite">
+                Overwrite target session if it exists
+            </label>
+
+            <button class="btn btn-primary" type="submit">Save Attendance</button>
+            <a class="btn btn-secondary" href="{% url 'course_detail' course.id %}">Cancel</a>
+        </div>
+    </form>
+</div>
+
+<script>
+    (function () {
+        // keep the POST session value in sync with the GET session input
+        const loadSessionInput = document.getElementById('session');       // number field in GET form
+        const postSessionInput = document.getElementById('post_session'); // hidden in POST form
+        const originalInput = document.getElementById('original_session');
+
+        // When user changes the Load session number and clicks Load, page reloads => Django renders updated {{ session }}.
+        // But if the user edits the session number client-side (without pressing Load) and then clicks Save,
+        // keep the posted session equal to what the load input currently shows.
+        if (loadSessionInput && postSessionInput) {
+            loadSessionInput.addEventListener('input', function () {
+                postSessionInput.value = this.value;
+            });
+        }
+
+        // Confirmation: when attempting to save to a different session number than the original,
+        // warn the user (helps avoid accidental moves that could bump counters).
+        const saveForm = document.getElementById('attendance_save_form');
+        if (saveForm && originalInput && postSessionInput) {
+            saveForm.addEventListener('submit', function (e) {
+                const orig = originalInput.value ? parseInt(originalInput.value, 10) : null;
+                const target = postSessionInput.value ? parseInt(postSessionInput.value, 10) : null;
+                if (orig && target && orig !== target) {
+                    const ok = confirm(`You are changing session ${orig} → ${target}. This will move/overwrite attendance for the target session. Continue?`);
+                    if (!ok) {
+                        e.preventDefault();
+                        return false;
+                    }
+                }
+            });
+        }
+    })();
+</script>
+{% endblock %}

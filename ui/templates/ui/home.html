@@ -1,0 +1,78 @@
+{% extends "ui/base.html" %}
+{% block content %}
+<table class="table table-bordered">
+    <thead class="thead-dark">
+        <tr>
+            <th>Course Code</th>
+            <th>Course Name</th>
+            <th>Students Enrolled</th>
+            <th>Semester</th>
+            <th>Year</th>
+            <th>Teacher</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% if courses %}
+        {% for course in courses %}
+        <tr>
+            <td>
+                <a href="{% url 'course_detail' course.id %}" style="display: block; width: 100%; height: 100%;">
+                    {{ course.code }}
+                </a>
+            </td>
+
+            <td>
+                <a href="{% url 'course_detail' course.id %}" style="display: block; width: 100%; height: 100%;">
+                    {{ course.name }}
+                </a>
+            </td>
+
+            <td>{{ course.students.count }}</td>
+            <td>{{ course.semester }}</td>
+            <td>{{ course.year }}</td>
+            <td>{{ course.teacher }}</td>
+        </tr>
+        {% endfor %}
+
+        <form method="POST">
+            {% csrf_token %}
+            <td><input type="text" class="form-control" placeholder="Course Code" name="code" value=""></td>
+            <td colspan="2"><input type="text" class="form-control" placeholder="Course Name" name="name" value="">
+            </td>
+            <!-- <td><input type="number" class="form-control" placeholder="No. Of Students" name="students" -->
+            <!-- value="{{ form.students.value }}"></td> -->
+            <td><input type="number" class="form-control" placeholder="Semester" name="semester"
+                    value="{{ form.semester.value }}"></td>
+            <td><input type="number" class="form-control" name="year" placeholder="Year" value="{{ form.year.value }}">
+            </td>
+            <td><button type="submit" class="btn btn-sm btn-outline-secondary ">Add New Course</button></td>
+        </form>
+        {% else %}
+        <tr>
+            <td colspan="6" class="text-center">No courses available.
+                <!-- Button to toggle the course creation form -->
+                <!-- <button id="add-course-btn" class="btn btn-sm btn-outline-secondary">Add New Course</button> -->
+
+            </td>
+        </tr>
+        <form method="POST">
+            {% csrf_token %}
+            <td><input type="text" class="form-control" placeholder="Course Code" name="code" value=""></td>
+            <td><input type="text" class="form-control" placeholder="Course Name" name="name" value=""></td>
+            <td><input type="number" class="form-control" placeholder="No. Of Students" name="students"
+                    value="{{ form.students.value }}"></td>
+            <td><input type="number" class="form-control" placeholder="Semester" name="semester"
+                    value="{{ form.semester.value }}"></td>
+            <td><input type="number" class="form-control" name="year" placeholder="Year" value="{{ form.year.value }}">
+            </td>
+            <td><button type="submit" class="btn btn-sm btn-outline-secondary ">Add New Course</button></td>
+        </form>
+        {% endif %}
+    </tbody>
+</table>
+<!-- Button to toggle visibility of the new course form -->
+
+{% endblock content %}
+
+{% block form %}
+{% endblock form %}
